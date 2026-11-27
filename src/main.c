@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+/* CMSDK UART0 base address on MPS2-AN385 */
 #define UART0_BASE     0x40004000U
 #define UART0_DATA     (*(volatile uint32_t *)(UART0_BASE + 0x00U))
 #define UART0_STATE    (*(volatile uint32_t *)(UART0_BASE + 0x04U))
@@ -7,6 +8,13 @@
 
 #define UART_STATE_TXFULL  (1U << 0)
 #define UART_CTRL_TXEN     (1U << 0)
+
+/* Set INJECT_FAULT=1 at compile time to simulate a bad sensor reading */
+#ifndef INJECT_FAULT
+#define INJECT_FAULT 0
+#endif
+
+static volatile uint32_t fault_count = 0U;
 
 static void uart0_init(void) {
     UART0_CTRL = UART_CTRL_TXEN;
@@ -27,9 +35,62 @@ static void uart0_puts(const char *s) {
     }
 }
 
+static void uart0_put_u32(uint32_t val) {
+    char buf[11];
+    int i = 0;
+
+    if (val == 0U) {
+        uart0_putc('0');
+        return;
+    }
+    while (val > 0U && i < 10) {
+        buf[i++] = (char)('0' + (val % 10U));
+        val /= 10U;
+    }
+    while (i > 0) {
+        uart0_putc(buf[--i]);
+    }
+}
+
+static uint32_t read_sensor_raw(uint32_t sample) {
+    if (INJECT_FAULT && sample == 2U) {
+        return 999U; /* Simulated out-of-range / stuck-high sensor glitch */
+    }
+    return 25U + (sample * 5U);
+}
+
 int main(void) {
+    const uint32_t safe_fallback = 25U;
+    uint32_t sample;
+
     uart0_init();
-    uart0_puts("Milestone 1: Hello from Virtual Cortex-M3!\n");
+    uart0_puts("Boot OK: Cortex-M3 Fault-Injection Demo\n");
+
+    for (sample = 0U; sample < 5U; sample++) {
+        uint32_t raw = read_sensor_raw(sample);
+        if (raw > 100U) {
+            fault_count++;
+            uart0_puts("[FAULT] sample=");
+            uart0_put_u32(sample);
+            uart0_puts(" raw=");
+            uart0_put_u32(raw);
+            uart0_puts(" -> fallback=");
+            uart0_put_u32(safe_fallback);
+            uart0_puts(" faults=");
+            uart0_put_u32(fault_count);
+            uart0_puts("\n");
+        } else {
+            uart0_puts("[OK] sample=");
+            uart0_put_u32(sample);
+            uart0_puts(" val=");
+            uart0_put_u32(raw);
+            uart0_puts("\n");
+        }
+    }
+
+    uart0_puts("Run complete. Total faults: ");
+    uart0_put_u32(fault_count);
+    uart0_puts("\n");
 
     while (1) {
     }

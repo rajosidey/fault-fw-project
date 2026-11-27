@@ -1,3 +1,5 @@
+.RECIPEPREFIX := >
+
 CC      = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
 SIZE    = arm-none-eabi-size
@@ -14,19 +16,27 @@ OBJS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRCS))
 all: $(TARGET).elf $(TARGET).bin
 
 $(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
+>mkdir -p $(BUILD_DIR)
 
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+>$(CC) $(CFLAGS) -c $< -o $@
 
 $(TARGET).elf: $(OBJS)
-	$(CC) $(OBJS) $(LDFLAGS) -o $@
-	$(SIZE) $@
+>$(CC) $(OBJS) $(LDFLAGS) -o $@
+>$(SIZE) $@
 
 $(TARGET).bin: $(TARGET).elf
-	$(OBJCOPY) -O binary $< $@
+>$(OBJCOPY) -O binary $< $@
+
+healthy:
+>$(MAKE) clean
+>$(MAKE) all CFLAGS="$(CFLAGS) -DINJECT_FAULT=0"
+
+fault:
+>$(MAKE) clean
+>$(MAKE) all CFLAGS="$(CFLAGS) -DINJECT_FAULT=1"
 
 clean:
-	rm -rf $(BUILD_DIR)
+>rm -rf $(BUILD_DIR)
 
-.PHONY: all clean
+.PHONY: all clean healthy fault
