@@ -1,0 +1,32 @@
+CC      = arm-none-eabi-gcc
+OBJCOPY = arm-none-eabi-objcopy
+SIZE    = arm-none-eabi-size
+
+CFLAGS  = -mcpu=cortex-m3 -mthumb -O2 -Wall -Wextra -ffreestanding -nostdlib
+LDFLAGS = -mcpu=cortex-m3 -mthumb -T src/linker.ld -nostartfiles -Wl,--gc-sections
+
+BUILD_DIR = build
+TARGET    = $(BUILD_DIR)/firmware
+
+SRCS = src/startup.c src/main.c
+OBJS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SRCS))
+
+all: $(TARGET).elf $(TARGET).bin
+
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+$(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(TARGET).elf: $(OBJS)
+	$(CC) $(OBJS) $(LDFLAGS) -o $@
+	$(SIZE) $@
+
+$(TARGET).bin: $(TARGET).elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf $(BUILD_DIR)
+
+.PHONY: all clean
