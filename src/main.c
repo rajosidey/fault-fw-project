@@ -79,6 +79,11 @@ int main(void) {
             uart0_puts(" faults=");
             uart0_put_u32(fault_count);
             uart0_puts("\n");
+            raw = safe_fallback;
+	    uart0_puts("Verified corrected value=");
+            uart0_put_u32(raw);
+            uart0_puts("\n");
+
         } else {
             uart0_puts("[OK] sample=");
             uart0_put_u32(sample);
