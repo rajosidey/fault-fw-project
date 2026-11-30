@@ -54,7 +54,7 @@ static void uart0_put_u32(uint32_t val) {
 
 static uint32_t read_sensor_raw(uint32_t sample) {
     if (INJECT_FAULT && sample >= 2U) {
-        return 999U; /* Simulated persistent stuck-high fault */
+        return 0U; /* Simulated persistent stuck-low fault */
     }
     return 25U + (sample * 5U);
 }
@@ -68,7 +68,7 @@ int main(void) {
 
     for (sample = 0U; sample < 5U; sample++) {
         uint32_t raw = read_sensor_raw(sample);
-        if (raw > 100U) {
+        if (raw == 0U || raw > 100U)  {
             fault_count++;
             uart0_puts("[FAULT] sample=");
             uart0_put_u32(sample);
