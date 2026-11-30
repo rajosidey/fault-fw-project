@@ -1,5 +1,7 @@
 #include <stdint.h>
-
+#ifndef FAULT_MODE
+#define FAULT_MODE 0
+#endif
 /* CMSDK UART0 base address on MPS2-AN385 */
 #define UART0_BASE     0x40004000U
 #define UART0_DATA     (*(volatile uint32_t *)(UART0_BASE + 0x00U))
@@ -9,10 +11,6 @@
 #define UART_STATE_TXFULL  (1U << 0)
 #define UART_CTRL_TXEN     (1U << 0)
 
-/* Set INJECT_FAULT=1 at compile time to simulate a bad sensor reading */
-#ifndef INJECT_FAULT
-#define INJECT_FAULT 0
-#endif
 
 static volatile uint32_t fault_count = 0U;
 
@@ -53,9 +51,17 @@ static void uart0_put_u32(uint32_t val) {
 }
 
 static uint32_t read_sensor_raw(uint32_t sample) {
-    if (INJECT_FAULT && sample >= 2U) {
-        return 0U; /* Simulated persistent stuck-low fault */
+    if (sample >= 2U) {
+
+        #if FAULT_MODE == 1
+            return 999U; /* Persistent stuck-high fault */
+
+        #elif FAULT_MODE == 2
+            return 0U;   /* Persistent stuck-low fault */
+
+        #endif
     }
+
     return 25U + (sample * 5U);
 }
 

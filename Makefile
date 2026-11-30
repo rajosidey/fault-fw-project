@@ -30,13 +30,17 @@ $(TARGET).bin: $(TARGET).elf
 
 healthy:
 >$(MAKE) clean
->$(MAKE) all CFLAGS="$(CFLAGS) -DINJECT_FAULT=0"
+>$(MAKE) all CFLAGS="$(CFLAGS) -DFAULT_MODE=0"
 
-fault:
+stuck_high:
 >$(MAKE) clean
->$(MAKE) all CFLAGS="$(CFLAGS) -DINJECT_FAULT=1"
+>$(MAKE) all CFLAGS="$(CFLAGS) -DFAULT_MODE=1"
+
+stuck_low:
+>$(MAKE) clean
+>$(MAKE) all CFLAGS="$(CFLAGS) -DFAULT_MODE=2"
 
 clean:
 >rm -rf $(BUILD_DIR)
 
-.PHONY: all clean healthy fault
+.PHONY: all clean healthy stuck_high stuck_low
