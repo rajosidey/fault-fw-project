@@ -53,8 +53,8 @@ static void uart0_put_u32(uint32_t val) {
 }
 
 static uint32_t read_sensor_raw(uint32_t sample) {
-    if (INJECT_FAULT && sample == 2U) {
-        return 999U; /* Simulated out-of-range / stuck-high sensor glitch */
+    if (INJECT_FAULT && sample >= 2U) {
+        return 999U; /* Simulated persistent stuck-high fault */
     }
     return 25U + (sample * 5U);
 }
