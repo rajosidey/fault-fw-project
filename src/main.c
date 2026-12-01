@@ -14,6 +14,7 @@
 
 static volatile uint32_t fault_count = 0U;
 static uint32_t consecutive_faults = 0U;
+static uint32_t persistent_fault_count = 0U;
 
 static void uart0_init(void) {
     UART0_CTRL = UART_CTRL_TXEN;
@@ -67,7 +68,7 @@ static uint32_t read_sensor_raw(uint32_t sample) {
 }
 
 int main(void) {
-    const uint32_t safe_fallback = 25U;
+    const uint32_t safe_fallback = 25U;   
     uint32_t sample;
 
     uart0_init();
@@ -79,6 +80,7 @@ int main(void) {
             fault_count++;
             consecutive_faults++;
             if (consecutive_faults == 2U) {
+               persistent_fault_count++;
                uart0_puts("[PERSISTENT FAULT] Sensor failure confirmed!\n");
             }
             uart0_puts("[FAULT] sample=");
@@ -107,6 +109,9 @@ int main(void) {
 
     uart0_puts("Run complete. Total faults: ");
     uart0_put_u32(fault_count);
+    uart0_puts("\n");
+    uart0_puts("Persistent fault events: ");
+    uart0_put_u32(persistent_fault_count);
     uart0_puts("\n");
 
     while (1) {
