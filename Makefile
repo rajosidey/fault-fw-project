@@ -40,7 +40,11 @@ stuck_low:
 >$(MAKE) clean
 >$(MAKE) all CFLAGS="$(CFLAGS) -DFAULT_MODE=2"
 
+intermittent:
+>$(MAKE) clean
+>$(MAKE) all CFLAGS="$(CFLAGS) -DFAULT_MODE=3"
+
 clean:
 >rm -rf $(BUILD_DIR)
 
-.PHONY: all clean healthy stuck_high stuck_low
+.PHONY: all clean healthy stuck_high stuck_low intermittent

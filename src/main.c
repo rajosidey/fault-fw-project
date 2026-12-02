@@ -53,16 +53,26 @@ static void uart0_put_u32(uint32_t val) {
 }
 
 static uint32_t read_sensor_raw(uint32_t sample) {
-    if (sample >= 2U) {
 
-        #if FAULT_MODE == 1
+    #if FAULT_MODE == 1
+
+        if (sample >= 2U) {
             return 999U; /* Persistent stuck-high fault */
+        }
 
-        #elif FAULT_MODE == 2
-            return 0U;   /* Persistent stuck-low fault */
+    #elif FAULT_MODE == 2
 
-        #endif
-    }
+        if (sample >= 2U) {
+            return 0U; /* Persistent stuck-low fault */
+        }
+
+    #elif FAULT_MODE == 3
+
+        if (sample == 1U || sample == 3U || sample == 4U) {
+            return 999U; /* Intermittent fault */
+        }
+
+    #endif
 
     return 25U + (sample * 5U);
 }
