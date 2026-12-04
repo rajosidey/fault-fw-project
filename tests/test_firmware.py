@@ -21,6 +21,28 @@ def extract_results(output):
     total_faults = int(faults_match.group(1))
     persistent_events = int(persistent_match.group(1))
 
+    checks = {
+        "boot": "Boot OK: Cortex-M3 Fault-Injection Demo" in output,
+    }
+
+    if total_faults > 0:
+        checks.update({
+            "fault_detection": "[FAULT] sample=" in output,
+            "fallback_recovery": "-> fallback=" in output,
+            "corrected_value": "Verified corrected value=" in output,
+        })
+    else:
+        checks.update({
+            "no_false_faults": "[FAULT] sample=" not in output,
+            "no_unnecessary_recovery": "-> fallback=" not in output,
+        })
+
+    if not all(checks.values()):
+        print("\nVALIDATION CHECKS:")
+        for name, passed in checks.items():
+            print(f"{name}: {'PASS' if passed else 'FAIL'}")
+        return None
+
     return total_faults, persistent_events
 
 def build_firmware(mode):
