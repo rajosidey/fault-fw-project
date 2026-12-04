@@ -9,7 +9,7 @@ EXPECTED_RESULTS = {
     "intermittent": (3, 1)
 }
 
-def extract_results(output):
+def extract_results(output,mode):
     faults_match = re.search(r"Total faults:\s*(\d+)", output)
     persistent_match = re.search(
         r"Persistent fault events:\s*(\d+)", output
@@ -20,21 +20,44 @@ def extract_results(output):
 
     total_faults = int(faults_match.group(1))
     persistent_events = int(persistent_match.group(1))
+    fault_messages = output.count("[FAULT] sample=")
+    fallback_values = re.findall(r"-> fallback=(\d+)", output)
+    corrected_values = re.findall(
+        r"Verified corrected value=(\d+)", output
+    )
+    persistent_messages = output.count(
+        "[PERSISTENT FAULT] Sensor failure confirmed!"
+    )
+    boot_messages = output.count(
+        "Boot OK: Cortex-M3 Fault-Injection Demo"
+    )
 
     checks = {
-        "boot": "Boot OK: Cortex-M3 Fault-Injection Demo" in output,
+        "boot_exactly_once": boot_messages == 1,
     }
 
-    if total_faults > 0:
+    if mode == "healthy":
         checks.update({
-            "fault_detection": "[FAULT] sample=" in output,
-            "fallback_recovery": "-> fallback=" in output,
-            "corrected_value": "Verified corrected value=" in output,
+            "no_faults": total_faults == 0 and fault_messages == 0,
+            "no_fallbacks": len(fallback_values) == 0,
+            "no_corrected_values": len(corrected_values) == 0,
+            "no_persistent_faults": persistent_messages == 0,
         })
+
     else:
         checks.update({
-            "no_false_faults": "[FAULT] sample=" not in output,
-            "no_unnecessary_recovery": "-> fallback=" not in output,
+            "exactly_three_faults": total_faults == 3 and fault_messages == 3,
+            "exactly_three_fallbacks": len(fallback_values) == 3,
+            "exactly_three_corrections": len(corrected_values) == 3,
+            "all_fallbacks_are_25": all(
+                int(value) == 25 for value in fallback_values
+            ),
+            "all_corrections_are_25": all(
+                int(value) == 25 for value in corrected_values
+            ),
+            "exactly_one_persistent_event": (
+                persistent_events == 1 and persistent_messages == 1
+            ),
         })
 
     if not all(checks.values()):
@@ -102,7 +125,7 @@ def test_firmware_mode(mode):
     print("\nFirmware output:")
     print(output)
 
-    actual = extract_results(output)
+    actual = extract_results(output,mode)
     expected = EXPECTED_RESULTS[mode]
 
     if actual == expected:
